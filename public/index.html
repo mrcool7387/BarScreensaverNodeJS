@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Spotify Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&family=Inter:wght@300&display=swap" rel="stylesheet">
+    <style>
+        body { background: #0a0a0a; color: white; font-family: 'Inter', sans-serif; overflow: hidden; }
+        .clock { font-family: 'Orbitron', sans-serif; }
+        .bar { transition: height 0.2s ease, background-color 0.4s ease; }
+    </style>
+</head>
+<body class="h-screen flex flex-col items-center justify-between p-12">
+    <div class="w-full text-right">
+        <div id="clock" class="clock text-6xl text-orange-500">00:00:00</div>
+        <div id="date" class="text-gray-500 uppercase text-xs tracking-widest mt-2"></div>
+    </div>
+    <div id="viz" class="flex items-end gap-1 h-64 w-full"></div>
+    <div id="player" class="bg-white/5 p-6 rounded-3xl flex items-center gap-6 w-full max-w-xl border border-white/10 opacity-0 transition-opacity duration-500">
+        <img id="art" src="" class="w-24 h-24 rounded-xl shadow-2xl">
+        <div>
+            <h1 id="title" class="text-xl font-bold truncate"></h1>
+            <p id="artist" class="text-orange-500"></p>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
