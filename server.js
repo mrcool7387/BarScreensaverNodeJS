@@ -160,6 +160,16 @@ app.get('/api/now-playing', async (req, res) => {
     }
 });
 
+app.post("/api/manual-mute", (req, res) => {
+    sendToMuter("MUTE");
+    res.sendStatus(200).json({ isMuted: true});
+});
+
+app.post("/api/manual-unmute", (req, res) => {
+    sendToMuter("UNMUTE");
+    res.status(200).json({ isMuted: false});
+});
+
 app.listen(PORT, () => {
     console.log(`🚀 Server läuft auf http://localhost:${PORT}`);
 });

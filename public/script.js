@@ -1,18 +1,19 @@
 let lastData = null;
 let lastFetchTime = 0;
 let lastBarUpdate = 0;
-const FETCH_INTERVAL = 2000; 
-const BAR_SPEED = 0.05; // Kleiner = Langsamer/Smoother (vorher 0.15)
+let isManualAdMode = false;
+const FETCH_INTERVAL = 2000;
+const BAR_SPEED = 0.05;
 
 const viz = document.getElementById('viz');
 const consoleContent = document.getElementById('console-content');
+const player = document.getElementById('player');
 
 // Erstelle 60 Bars
 const bars = Array.from({ length: 60 }, () => {
     const b = document.createElement('div');
     b.className = 'bar flex-1 bg-orange-500 rounded-full';
     b.style.height = '4px';
-    // Startwert setzen für Interpolation
     b.dataset.target = "4";
     viz.appendChild(b);
     return b;
@@ -24,13 +25,14 @@ function log(msg, type = 'info') {
         info: 'text-blue-400',
         warn: 'text-yellow-500',
         error: 'text-red-500',
-        success: 'text-green-400'
+        success: 'text-green-400',
+        ad: 'text-purple-400'
     };
-    
+
     const entry = document.createElement('div');
     entry.className = `${colors[type]} mb-1`;
     entry.innerHTML = `<span class="text-gray-400">[${time}]</span> ${msg}`;
-    
+
     consoleContent.prepend(entry);
     if (consoleContent.children.length > 5) {
         consoleContent.lastChild.remove();
@@ -46,20 +48,23 @@ async function fetchSpotifyData() {
             return;
         }
         const data = await res.json();
-        
+
         if (!lastData || (data.playing && lastData.title !== data.title)) {
-            log(`Track: ${data.title}`, "success");
+            if (data.title !== "Werbung") {
+                log(`Track: ${data.title}`, "success");
+            } else {
+                log(`WERBUNG: ${data.title}`, "ad");
+            }
         }
-        
+
         lastData = data;
     } catch (e) {
         log("API-Verbindungsfehler", "error");
     }
 }
 
-function animate() {
+async function animate() {
     const now = Date.now();
-    const player = document.getElementById('player');
 
     // 1. Daten holen
     if (now - lastFetchTime > FETCH_INTERVAL) {
@@ -67,23 +72,34 @@ function animate() {
         fetchSpotifyData();
     }
 
-    // 2. Balken-Logik
+    // 2. Balken- und Player-Logik
     if (lastData && lastData.playing) {
+        // Player anzeigen
         player.style.opacity = "1";
         document.getElementById('title').innerText = lastData.title;
         document.getElementById('artist').innerText = lastData.artist;
 
-        if (lastData.is_ad) {
+        const isAd = lastData.is_ad || isManualAdMode;
+
+        if (isAd) {
+            player.classList.add("bg-orange-800");
+            document.getElementById('art').classList.add("grayscale");
+
             bars.forEach(b => {
-                b.style.height = '10px';
-                b.style.backgroundColor = '#ef4444';
+                const currentHeight = parseFloat(b.style.height) || 4;
+                const targetHeight = 10; // Flache rote Balken bei Werbung
+                const smoothedHeight = currentHeight + (targetHeight - currentHeight) * BAR_SPEED;
+
+                b.style.height = `${smoothedHeight}px`;
+                b.style.backgroundColor = '#ef4444'; // Rot
             });
-            document.getElementById('art').style.filter = "grayscale(1)";
         } else {
-            document.getElementById('art').src = lastData.album_art;
-            document.getElementById('art').style.filter = "none";
-            
-            // Nur alle 100ms einen neuen Zielwert für die Bars würfeln (bremst die Hektik)
+            player.classList.remove("bg-orange-800");
+            if (lastData.album_art) {
+                document.getElementById('art').src = lastData.album_art;
+            }
+            document.getElementById('art').classList.remove("grayscale");
+
             const shouldUpdateTarget = now - lastBarUpdate > 100;
             if (shouldUpdateTarget) lastBarUpdate = now;
 
@@ -94,19 +110,19 @@ function animate() {
 
                 const currentHeight = parseFloat(b.style.height) || 4;
                 const targetHeight = parseFloat(b.dataset.target);
-                
-                // Interpolation für flüssige, langsame Bewegung
                 const smoothedHeight = currentHeight + (targetHeight - currentHeight) * BAR_SPEED;
-                
+
                 b.style.height = `${smoothedHeight}px`;
-                b.style.backgroundColor = '#f97316';
+                b.style.backgroundColor = '#f97316'; // Orange
             });
         }
     } else {
+        // Player ausblenden
         player.style.opacity = "0";
+
         bars.forEach(b => {
             const currentHeight = parseFloat(b.style.height) || 2;
-            const smoothedHeight = currentHeight + (2 - currentHeight) * 0.1;
+            const smoothedHeight = currentHeight + (4 - currentHeight) * 0.1;
             b.style.height = `${smoothedHeight}px`;
             b.style.backgroundColor = '#222';
         });
@@ -119,6 +135,14 @@ function animate() {
 
     requestAnimationFrame(animate);
 }
+
+window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.key === 'm') {
+        e.preventDefault();
+        isManualAdMode = !isManualAdMode;
+        log(isManualAdMode ? "Manueller Werbe-Modus AKTIVIERT" : "Manueller Werbe-Modus DEAKTIVIERT", isManualAdMode ? "ad" : "info");
+    }
+});
 
 log("System-Bootvorgang...", "info");
 log("Verbinde mit Spotify...", "info");
